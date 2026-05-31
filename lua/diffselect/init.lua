@@ -1,0 +1,21 @@
+local M = {}
+
+M.config = {
+  max_count = 300,
+}
+
+function M.setup(opts)
+  M.config = vim.tbl_deep_extend("force", M.config, opts or {})
+end
+
+function M.open()
+  require("diffselect.log").get_commits(function(commits)
+    if #commits == 0 then
+      vim.notify("No git commits found", vim.log.levels.WARN)
+      return
+    end
+    require("diffselect.picker").open(commits)
+  end)
+end
+
+return M
