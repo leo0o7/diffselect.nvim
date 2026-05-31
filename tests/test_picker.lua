@@ -35,4 +35,80 @@ T["confirm_action() handles nil input gracefully"] = function()
   end)
 end
 
+T["get_older_commits() filters from start commit backwards"] = function()
+  local picker = require("diffselect.picker")
+  local commits = {
+    "aaa new",
+    "bbb middle",
+    "ccc old",
+    "ddd oldest",
+  }
+
+  local result = picker.get_older_commits(commits, "bbb middle")
+  MiniTest.expect.equality(result, { "bbb middle", "ccc old", "ddd oldest" })
+end
+
+T["get_older_commits() includes start commit"] = function()
+  local picker = require("diffselect.picker")
+  local commits = { "aaa", "bbb", "ccc" }
+
+  local result = picker.get_older_commits(commits, "aaa")
+  MiniTest.expect.equality(result, { "aaa", "bbb", "ccc" })
+end
+
+T["get_older_commits() returns last commit only"] = function()
+  local picker = require("diffselect.picker")
+  local commits = { "aaa", "bbb", "ccc" }
+
+  local result = picker.get_older_commits(commits, "ccc")
+  MiniTest.expect.equality(result, { "ccc" })
+end
+
+T["get_older_commits() returns empty for missing start line"] = function()
+  local picker = require("diffselect.picker")
+  local commits = { "aaa", "bbb", "ccc" }
+
+  local result = picker.get_older_commits(commits, "zzz")
+  MiniTest.expect.equality(result, {})
+end
+
+T["range_confirm_action() dispatches with both hashes"] = function()
+  local picker = require("diffselect.picker")
+  local actions = require("diffselect.actions")
+
+  local called_with = nil
+  local original = actions.show_selected
+  actions.show_selected = function(hashes)
+    called_with = hashes
+  end
+
+  picker.range_confirm_action("abc1234 2023-01-01 Start", "def5678 2023-01-02 End")
+  MiniTest.expect.equality(called_with, { "abc1234", "def5678" })
+
+  actions.show_selected = original
+end
+
+T["range_confirm_action() dispatches with same hash for identical lines"] = function()
+  local picker = require("diffselect.picker")
+  local actions = require("diffselect.actions")
+
+  local called_with = nil
+  local original = actions.show_selected
+  actions.show_selected = function(hashes)
+    called_with = hashes
+  end
+
+  picker.range_confirm_action("abc1234 2023-01-01 Same", "abc1234 2023-01-01 Same")
+  MiniTest.expect.equality(called_with, { "abc1234", "abc1234" })
+
+  actions.show_selected = original
+end
+
+T["range_confirm_action() handles empty line gracefully"] = function()
+  local picker = require("diffselect.picker")
+  MiniTest.expect.no_error(function()
+    picker.range_confirm_action("", "")
+  end)
+end
+
 return T
