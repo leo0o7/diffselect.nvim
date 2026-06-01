@@ -46,45 +46,134 @@ end
 
 T["actions"] = MiniTest.new_set()
 
-local original_cmd = vim.cmd
-T["actions"].before_each = function()
-  vim.cmd = function() end
-end
-T["actions"].after_each = function()
-  vim.cmd = original_cmd
-end
-
-T["actions"]["show_selected() diffs single commit correctly"] = function()
+T["actions"]["show_selected() diffs single commit via config.diff"] = function()
+  local diffselect = require("diffselect")
   local actions = require("diffselect.actions")
-  local cmds = {}
-  vim.cmd = function(cmd)
-    table.insert(cmds, cmd)
+  local called_with = nil
+  local original = diffselect.config.diff
+  diffselect.config.diff = function(hashes)
+    called_with = hashes
   end
 
   actions.show_selected({ "abc1234" })
-  MiniTest.expect.equality(cmds[1], "DiffviewOpen abc1234^..abc1234")
+  MiniTest.expect.equality(#called_with, 1)
+  MiniTest.expect.equality(called_with[1], "abc1234")
+
+  diffselect.config.diff = original
 end
 
-T["actions"]["show_selected() diffs two commits correctly"] = function()
+T["actions"]["show_selected() diffs two commits via config.diff"] = function()
+  local diffselect = require("diffselect")
   local actions = require("diffselect.actions")
-  local cmds = {}
-  vim.cmd = function(cmd)
-    table.insert(cmds, cmd)
+  local called_with = nil
+  local original = diffselect.config.diff
+  diffselect.config.diff = function(hashes)
+    called_with = hashes
   end
 
   actions.show_selected({ "older456", "newer123" })
-  MiniTest.expect.equality(cmds[1], "DiffviewOpen older456^..newer123")
+  MiniTest.expect.equality(called_with, { "older456", "newer123" })
+
+  diffselect.config.diff = original
 end
 
-T["actions"]["show_selected() handles non-consecutive commits correctly"] = function()
+T["actions"]["show_selected() delegates empty list to config.diff"] = function()
+  local diffselect = require("diffselect")
   local actions = require("diffselect.actions")
+  local called_with = nil
+  local original = diffselect.config.diff
+  diffselect.config.diff = function(hashes)
+    called_with = hashes
+  end
+
+  actions.show_selected({})
+  MiniTest.expect.equality(called_with, {})
+
+  diffselect.config.diff = original
+end
+
+T["actions"]["show_selected() passes all hashes through"] = function()
+  local diffselect = require("diffselect")
+  local actions = require("diffselect.actions")
+  local called_with = nil
+  local original = diffselect.config.diff
+  diffselect.config.diff = function(hashes)
+    called_with = hashes
+  end
+
+  actions.show_selected({ "h1", "h2", "h3" })
+  MiniTest.expect.equality(called_with, { "h1", "h2", "h3" })
+
+  diffselect.config.diff = original
+end
+
+T["default diff function"] = MiniTest.new_set()
+
+T["default diff function"].before_each = function()
+  reset_config()
+end
+
+T["default diff function"]["produces DiffviewOpen for single commit"] = function()
+  local diffselect = require("diffselect")
   local cmds = {}
+  local original_cmd = vim.cmd
   vim.cmd = function(cmd)
     table.insert(cmds, cmd)
   end
 
-  actions.show_selected({ "older789", "newer123" })
-  MiniTest.expect.equality(cmds[1], "DiffviewOpen older789^..newer123")
+  diffselect.config.diff({ "abc1234" })
+  MiniTest.expect.equality(cmds[1], "DiffviewOpen abc1234^..abc1234")
+
+  vim.cmd = original_cmd
+end
+
+T["default diff function"]["produces DiffviewOpen for range"] = function()
+  local diffselect = require("diffselect")
+  local cmds = {}
+  local original_cmd = vim.cmd
+  vim.cmd = function(cmd)
+    table.insert(cmds, cmd)
+  end
+
+  diffselect.config.diff({ "older", "newer" })
+  MiniTest.expect.equality(cmds[1], "DiffviewOpen older^..newer")
+
+  vim.cmd = original_cmd
+end
+
+T["default diff function"]["shows info notification for empty hashes"] = function()
+  local diffselect = require("diffselect")
+  local notifications = {}
+  local original_notify = vim.notify
+  vim.notify = function(msg, level)
+    table.insert(notifications, { msg = msg, level = level })
+  end
+
+  diffselect.config.diff({})
+  MiniTest.expect.equality(#notifications, 1)
+  MiniTest.expect.equality(notifications[1].msg, "No commits selected")
+  MiniTest.expect.equality(notifications[1].level, vim.log.levels.INFO)
+
+  vim.notify = original_notify
+end
+
+T["custom diff function"] = MiniTest.new_set()
+
+T["custom diff function"].before_each = function()
+  reset_config()
+end
+
+T["custom diff function"]["setup overrides default diff"] = function()
+  local diffselect = require("diffselect")
+  local called_with = nil
+  diffselect.setup({
+    diff = function(hashes)
+      called_with = hashes
+    end,
+  })
+
+  diffselect.config.diff({ "x", "y" })
+  MiniTest.expect.equality(called_with, { "x", "y" })
 end
 
 T["log"] = MiniTest.new_set()

@@ -5,7 +5,16 @@ M.config = {
   cmd = "DiffSelect",
   keys = "<leader>ds",
   diff = function(hashes)
-    require("diffselect.actions").show_selected(hashes)
+    if #hashes == 0 then
+      vim.notify("No commits selected", vim.log.levels.INFO)
+      return
+    end
+
+    if #hashes == 1 then
+      vim.cmd("DiffviewOpen " .. hashes[1] .. "^.." .. hashes[1])
+    else
+      vim.cmd("DiffviewOpen " .. hashes[1] .. "^.." .. hashes[#hashes])
+    end
   end,
   preview_single = "git show --color=always --stat {1}",
   preview_range = "git diff --color=always --stat {1}^..{1}",
