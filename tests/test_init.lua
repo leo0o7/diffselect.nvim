@@ -1,9 +1,47 @@
 local T = MiniTest.new_set()
 
+local function reset_config()
+  local diffselect = require("diffselect")
+  diffselect.setup({ max_count = 300 })
+end
+
 T["setup()"] = function()
   local diffselect = require("diffselect")
   diffselect.setup({ max_count = 100 })
   MiniTest.expect.equality(diffselect.config.max_count, 100)
+end
+
+T["config defaults"] = MiniTest.new_set()
+
+T["config defaults"].before_each = function()
+  reset_config()
+end
+
+T["config defaults"]["setup({}) leaves all defaults"] = function()
+  local diffselect = require("diffselect")
+  diffselect.setup({})
+
+  MiniTest.expect.equality(diffselect.config.cmd, "DiffSelect")
+  MiniTest.expect.equality(diffselect.config.keys, "<leader>ds")
+  MiniTest.expect.equality(diffselect.config.preview_single, "git show --color=always --stat {1}")
+  MiniTest.expect.equality(diffselect.config.preview_range, "git diff --color=always --stat {1}^..{1}")
+  MiniTest.expect.equality(diffselect.config.prompt_start, "Start commit> ")
+  MiniTest.expect.equality(diffselect.config.prompt_end, "End commit> ")
+  MiniTest.expect.equality(type(diffselect.config.diff), "function")
+end
+
+T["config defaults"]["partial override leaves other fields at defaults"] = function()
+  local diffselect = require("diffselect")
+  diffselect.setup({ cmd = "MyDiffSelect" })
+
+  MiniTest.expect.equality(diffselect.config.cmd, "MyDiffSelect")
+  MiniTest.expect.equality(diffselect.config.max_count, 300)
+  MiniTest.expect.equality(diffselect.config.keys, "<leader>ds")
+  MiniTest.expect.equality(diffselect.config.preview_single, "git show --color=always --stat {1}")
+  MiniTest.expect.equality(diffselect.config.preview_range, "git diff --color=always --stat {1}^..{1}")
+  MiniTest.expect.equality(diffselect.config.prompt_start, "Start commit> ")
+  MiniTest.expect.equality(diffselect.config.prompt_end, "End commit> ")
+  MiniTest.expect.equality(type(diffselect.config.diff), "function")
 end
 
 T["actions"] = MiniTest.new_set()
