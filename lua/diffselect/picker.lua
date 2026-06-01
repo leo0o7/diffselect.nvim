@@ -51,7 +51,7 @@ function M.open_picker2(commits, start_line)
 
   require("fzf-lua").fzf_exec(filtered, {
     prompt = "Range end> ",
-    preview = "git diff --stat " .. start_hash .. "..{1}",
+    preview = "git diff --stat " .. start_hash .. "^..{1}",
     actions = {
       ["default"] = function(selected)
         if selected and #selected > 0 then
