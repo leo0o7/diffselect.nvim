@@ -36,6 +36,12 @@ function M.setup(opts)
       end, { force = true, desc = "Open a picker to select commits and diff them" })
     end
   end
+
+  if M.config.keys then
+    vim.keymap.set("n", M.config.keys, function()
+      require("diffselect").open()
+    end, { desc = "Open diffselect" })
+  end
 end
 
 function M.open()

@@ -264,6 +264,63 @@ T["command registration"]["setup with same cmd does not recreate"] = function()
   vim.api.nvim_create_user_command = orig_create
 end
 
+T["keymap"] = MiniTest.new_set()
+
+T["keymap"]["setup with keys creates keymap with correct args"] = function()
+  local diffselect = require("diffselect")
+  local calls = {}
+  local orig_keymap_set = vim.keymap.set
+  local orig_cmd = vim.api.nvim_create_user_command
+  vim.api.nvim_create_user_command = function() end
+
+  diffselect.setup({ cmd = "DiffSelect" })
+  diffselect.setup({ max_count = 300, cmd = "DiffSelect" })
+
+  vim.keymap.set = function(mode, lhs, handler, opts)
+    table.insert(calls, { mode = mode, lhs = lhs, desc = opts.desc, handler = handler })
+  end
+
+  diffselect.setup({ keys = "<leader>gc" })
+  MiniTest.expect.equality(#calls, 1)
+  MiniTest.expect.equality(calls[1].mode, "n")
+  MiniTest.expect.equality(calls[1].lhs, "<leader>gc")
+  MiniTest.expect.equality(calls[1].desc, "Open diffselect")
+
+  -- Verify the handler calls open()
+  local open_called = false
+  local orig_open = diffselect.open
+  diffselect.open = function()
+    open_called = true
+  end
+  calls[1].handler()
+  MiniTest.expect.equality(open_called, true)
+  diffselect.open = orig_open
+
+  vim.keymap.set = orig_keymap_set
+  vim.api.nvim_create_user_command = orig_cmd
+end
+
+T["keymap"]["setup with keys=false does not create keymap"] = function()
+  local diffselect = require("diffselect")
+  local calls = {}
+  local orig_keymap_set = vim.keymap.set
+  local orig_cmd = vim.api.nvim_create_user_command
+  vim.api.nvim_create_user_command = function() end
+
+  diffselect.setup({ cmd = "DiffSelect" })
+  diffselect.setup({ max_count = 300, cmd = "DiffSelect" })
+
+  vim.keymap.set = function(mode, lhs, handler, opts)
+    table.insert(calls, { mode = mode, lhs = lhs })
+  end
+
+  diffselect.setup({ keys = false })
+  MiniTest.expect.equality(#calls, 0)
+
+  vim.keymap.set = orig_keymap_set
+  vim.api.nvim_create_user_command = orig_cmd
+end
+
 T["log"] = MiniTest.new_set()
 
 T["log"]["get_commits() parses git log correctly"] = function()
