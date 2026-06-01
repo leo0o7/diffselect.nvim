@@ -1,29 +1,32 @@
 local M = {}
 
+local function strip_ansi(s)
+  return s:gsub("\x1b%[[%d;]*m", "")
+end
+
 function M.parse_hash(line)
   if not line then
     return nil
   end
-  return line:match("^(%w+)")
+  return strip_ansi(line):match("^(%w+)")
 end
 
 function M.get_older_commits(commits, start_line)
-  local start_idx = nil
-  for i, c in ipairs(commits) do
-    if c == start_line then
-      start_idx = i
-      break
-    end
-  end
-  if not start_idx then
+  local start_hash = M.parse_hash(start_line)
+  if not start_hash then
     return {}
   end
 
-  local filtered = {}
-  for i = start_idx, #commits do
-    table.insert(filtered, commits[i])
+  for i, c in ipairs(commits) do
+    if M.parse_hash(c) == start_hash then
+      local filtered = {}
+      for j = i, #commits do
+        table.insert(filtered, commits[j])
+      end
+      return filtered
+    end
   end
-  return filtered
+  return {}
 end
 
 function M.confirm_action(selected_line)
@@ -44,6 +47,7 @@ end
 function M.open_picker2(commits, start_line)
   local filtered = M.get_older_commits(commits, start_line)
   if #filtered == 0 then
+    vim.notify("No older commits found (selected commit may be the oldest)", vim.log.levels.WARN)
     return
   end
 
@@ -51,7 +55,8 @@ function M.open_picker2(commits, start_line)
 
   require("fzf-lua").fzf_exec(filtered, {
     prompt = "End commit> ",
-    preview = "git diff --stat " .. start_hash .. "^..{1}",
+    preview = "git diff --color=always --stat " .. start_hash .. "^..{1}",
+    ansi = true,
     actions = {
       ["default"] = function(selected)
         if selected and #selected > 0 then
@@ -69,7 +74,8 @@ function M.open(commits)
 
   require("fzf-lua").fzf_exec(commits, {
     prompt = "Start commit> ",
-    preview = "git show --stat {1}",
+    preview = "git show --color=always --stat {1}",
+    ansi = true,
     actions = {
       ["default"] = function(selected)
         if selected and #selected > 0 then

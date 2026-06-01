@@ -8,9 +8,8 @@ function M.get_commits(cb)
     "git",
     "log",
     string.format("--max-count=%d", max_count),
-    "--pretty=format:%h %ad %s",
-    "--date=short",
-    "--color=never",
+    "--pretty=format:%C(auto)%h %s%d",
+    "--color=always",
   }
 
   vim.system(args, { text = true }, function(res)
