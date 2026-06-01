@@ -23,7 +23,19 @@ M.config = {
 }
 
 function M.setup(opts)
+  local old_cmd = M.config.cmd
   M.config = vim.tbl_deep_extend("force", M.config, opts or {})
+
+  if M.config.cmd ~= old_cmd then
+    if old_cmd then
+      pcall(vim.api.nvim_del_user_command, old_cmd)
+    end
+    if M.config.cmd then
+      vim.api.nvim_create_user_command(M.config.cmd, function()
+        require("diffselect").open()
+      end, { force = true, desc = "Open a picker to select commits and diff them" })
+    end
+  end
 end
 
 function M.open()

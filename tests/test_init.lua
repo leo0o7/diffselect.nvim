@@ -2,7 +2,17 @@ local T = MiniTest.new_set()
 
 local function reset_config()
   local diffselect = require("diffselect")
-  diffselect.setup({ max_count = 300 })
+  local preserved_diff = diffselect.config.diff
+  diffselect.config = {
+    max_count = 300,
+    cmd = "DiffSelect",
+    keys = "<leader>ds",
+    diff = preserved_diff,
+    preview_single = "git show --color=always --stat {1}",
+    preview_range = "git diff --color=always --stat {1}^..{1}",
+    prompt_start = "Start commit> ",
+    prompt_end = "End commit> ",
+  }
 end
 
 T["setup()"] = function()
@@ -174,6 +184,84 @@ T["custom diff function"]["setup overrides default diff"] = function()
 
   diffselect.config.diff({ "x", "y" })
   MiniTest.expect.equality(called_with, { "x", "y" })
+end
+
+T["command registration"] = MiniTest.new_set()
+
+T["command registration"]["setup with custom cmd deletes old and creates new"] = function()
+  local diffselect = require("diffselect")
+  local creates = {}
+  local deletes = {}
+  local orig_create = vim.api.nvim_create_user_command
+  local orig_del = vim.api.nvim_del_user_command
+
+  diffselect.setup({ cmd = "DiffSelect" })
+  diffselect.setup({ max_count = 300, cmd = "DiffSelect" })
+
+  vim.api.nvim_create_user_command = function(name, handler, opts)
+    table.insert(creates, { name = name, desc = opts.desc })
+  end
+  vim.api.nvim_del_user_command = function(name)
+    table.insert(deletes, name)
+  end
+
+  diffselect.setup({ cmd = "MyDiffSelect" })
+  MiniTest.expect.equality(#deletes, 1)
+  MiniTest.expect.equality(deletes[1], "DiffSelect")
+  MiniTest.expect.equality(#creates, 1)
+  MiniTest.expect.equality(creates[1].name, "MyDiffSelect")
+
+  diffselect.setup({ max_count = 300, cmd = "DiffSelect" })
+
+  vim.api.nvim_create_user_command = orig_create
+  vim.api.nvim_del_user_command = orig_del
+end
+
+T["command registration"]["setup with cmd=false deletes and skips create"] = function()
+  local diffselect = require("diffselect")
+  local creates = {}
+  local deletes = {}
+  local orig_create = vim.api.nvim_create_user_command
+  local orig_del = vim.api.nvim_del_user_command
+
+  diffselect.setup({ cmd = "DiffSelect" })
+  diffselect.setup({ max_count = 300, cmd = "DiffSelect" })
+
+  vim.api.nvim_create_user_command = function(name, handler, opts)
+    table.insert(creates, { name = name, desc = opts.desc })
+  end
+  vim.api.nvim_del_user_command = function(name)
+    table.insert(deletes, name)
+  end
+
+  MiniTest.expect.equality(diffselect.config.cmd, "DiffSelect", "config.cmd should be DiffSelect before setup")
+  diffselect.setup({ cmd = false })
+  MiniTest.expect.equality(#deletes, 1, ("should have deleted one command, got %d"):format(#deletes))
+  MiniTest.expect.equality(deletes[1], "DiffSelect", ("should have deleted DiffSelect, got %s"):format(tostring(deletes[1])))
+  MiniTest.expect.equality(#creates, 0, "should not have created any command")
+
+  diffselect.setup({ max_count = 300, cmd = "DiffSelect" })
+
+  vim.api.nvim_create_user_command = orig_create
+  vim.api.nvim_del_user_command = orig_del
+end
+
+T["command registration"]["setup with same cmd does not recreate"] = function()
+  local diffselect = require("diffselect")
+  local creates = {}
+  local orig_create = vim.api.nvim_create_user_command
+
+  diffselect.setup({ cmd = "DiffSelect" })
+  diffselect.setup({ max_count = 300, cmd = "DiffSelect" })
+
+  vim.api.nvim_create_user_command = function(name, handler, opts)
+    table.insert(creates, { name = name, desc = opts.desc })
+  end
+
+  diffselect.setup({ cmd = "DiffSelect" })
+  MiniTest.expect.equality(#creates, 0, "should not have created a command with same name")
+
+  vim.api.nvim_create_user_command = orig_create
 end
 
 T["log"] = MiniTest.new_set()
