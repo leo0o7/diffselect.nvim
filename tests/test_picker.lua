@@ -111,4 +111,66 @@ T["range_confirm_action() handles empty line gracefully"] = function()
   end)
 end
 
+local mock_fzf = { fzf_exec = function() end }
+package.loaded["fzf-lua"] = mock_fzf
+
+T["picker config"] = MiniTest.new_set()
+
+T["picker config"].before_each = function()
+  local diffselect = require("diffselect")
+  diffselect.setup({})
+end
+
+local function capture_fzf_calls()
+  local calls = {}
+  mock_fzf.fzf_exec = function(items, opts)
+    table.insert(calls, { items = items, prompt = opts.prompt, preview = opts.preview })
+  end
+  return calls
+end
+
+T["picker config"]["open() uses configured preview_single and prompt_start"] = function()
+  local picker = require("diffselect.picker")
+  local calls = capture_fzf_calls()
+
+  picker.open({ "abc 2023-01-01 fix", "def 2023-01-02 feat" })
+  MiniTest.expect.equality(#calls, 1)
+  MiniTest.expect.equality(calls[1].prompt, "Start commit> ")
+  MiniTest.expect.equality(calls[1].preview, "git show --color=always --stat {1}")
+end
+
+T["picker config"]["open() uses custom preview_single after setup"] = function()
+  local picker = require("diffselect.picker")
+  local diffselect = require("diffselect")
+  local calls = capture_fzf_calls()
+
+  diffselect.setup({ preview_single = "delta {1}", prompt_start = "Pick start> " })
+  picker.open({ "abc" })
+  MiniTest.expect.equality(#calls, 1)
+  MiniTest.expect.equality(calls[1].prompt, "Pick start> ")
+  MiniTest.expect.equality(calls[1].preview, "delta {1}")
+end
+
+T["picker config"]["open_picker2() uses configured preview_range and prompt_end"] = function()
+  local picker = require("diffselect.picker")
+  local calls = capture_fzf_calls()
+
+  picker.open_picker2({ "abc start", "def middle", "ghi end" }, "abc start")
+  MiniTest.expect.equality(#calls, 1)
+  MiniTest.expect.equality(calls[1].prompt, "End commit> ")
+  MiniTest.expect.equality(calls[1].preview, "git diff --color=always --stat abc^..{1}")
+end
+
+T["picker config"]["open_picker2() uses custom preview_range after setup"] = function()
+  local picker = require("diffselect.picker")
+  local diffselect = require("diffselect")
+  local calls = capture_fzf_calls()
+
+  diffselect.setup({ preview_range = "my-cmd {1}", prompt_end = "Pick end> " })
+  picker.open_picker2({ "abc start", "def middle" }, "abc start")
+  MiniTest.expect.equality(#calls, 1)
+  MiniTest.expect.equality(calls[1].prompt, "Pick end> ")
+  MiniTest.expect.equality(calls[1].preview, "my-cmd abc")
+end
+
 return T

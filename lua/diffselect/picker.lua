@@ -52,10 +52,12 @@ function M.open_picker2(commits, start_line)
   end
 
   local start_hash = M.parse_hash(start_line)
+  local config = require("diffselect").config
+  local preview_cmd = config.preview_range:gsub("{1}", start_hash, 1)
 
   require("fzf-lua").fzf_exec(filtered, {
-    prompt = "End commit> ",
-    preview = "git diff --color=always --stat " .. start_hash .. "^..{1}",
+    prompt = config.prompt_end,
+    preview = preview_cmd,
     ansi = true,
     actions = {
       ["default"] = function(selected)
@@ -72,9 +74,10 @@ function M.open(commits)
     return
   end
 
+  local config = require("diffselect").config
   require("fzf-lua").fzf_exec(commits, {
-    prompt = "Start commit> ",
-    preview = "git show --color=always --stat {1}",
+    prompt = config.prompt_start,
+    preview = config.preview_single,
     ansi = true,
     actions = {
       ["default"] = function(selected)
