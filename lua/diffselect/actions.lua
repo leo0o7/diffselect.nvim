@@ -13,7 +13,7 @@ function M.show_selected(hashes)
   if #hashes == 1 then
     diffview_open({ hashes[1] .. "^.." .. hashes[1] })
   else
-    diffview_open({ hashes[#hashes] .. "^.." .. hashes[1] })
+    diffview_open({ hashes[1] .. "^.." .. hashes[#hashes] })
   end
 end
 

@@ -11,7 +11,7 @@ function M.parse_hash(line)
   return strip_ansi(line):match("^(%w+)")
 end
 
-function M.get_older_commits(commits, start_line)
+function M.get_newer_commits(commits, start_line)
   local start_hash = M.parse_hash(start_line)
   if not start_hash then
     return {}
@@ -20,7 +20,7 @@ function M.get_older_commits(commits, start_line)
   for i, c in ipairs(commits) do
     if M.parse_hash(c) == start_hash then
       local filtered = {}
-      for j = i, #commits do
+      for j = 1, i do
         table.insert(filtered, commits[j])
       end
       return filtered
@@ -45,9 +45,9 @@ function M.range_confirm_action(start_line, end_line)
 end
 
 function M.open_picker2(commits, start_line)
-  local filtered = M.get_older_commits(commits, start_line)
+  local filtered = M.get_newer_commits(commits, start_line)
   if #filtered == 0 then
-    vim.notify("No older commits found (selected commit may be the oldest)", vim.log.levels.WARN)
+    vim.notify("No newer commits found (selected commit may be the newest)", vim.log.levels.WARN)
     return
   end
 

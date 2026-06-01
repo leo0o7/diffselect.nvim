@@ -35,7 +35,7 @@ T["confirm_action() handles nil input gracefully"] = function()
   end)
 end
 
-T["get_older_commits() filters from start commit backwards"] = function()
+T["get_newer_commits() includes start and newer commits"] = function()
   local picker = require("diffselect.picker")
   local commits = {
     "aaa new",
@@ -44,31 +44,31 @@ T["get_older_commits() filters from start commit backwards"] = function()
     "ddd oldest",
   }
 
-  local result = picker.get_older_commits(commits, "bbb middle")
-  MiniTest.expect.equality(result, { "bbb middle", "ccc old", "ddd oldest" })
+  local result = picker.get_newer_commits(commits, "bbb middle")
+  MiniTest.expect.equality(result, { "aaa new", "bbb middle" })
 end
 
-T["get_older_commits() includes start commit"] = function()
+T["get_newer_commits() returns only start when it is the newest"] = function()
   local picker = require("diffselect.picker")
   local commits = { "aaa", "bbb", "ccc" }
 
-  local result = picker.get_older_commits(commits, "aaa")
+  local result = picker.get_newer_commits(commits, "aaa")
+  MiniTest.expect.equality(result, { "aaa" })
+end
+
+T["get_newer_commits() returns all commits when start is the oldest"] = function()
+  local picker = require("diffselect.picker")
+  local commits = { "aaa", "bbb", "ccc" }
+
+  local result = picker.get_newer_commits(commits, "ccc")
   MiniTest.expect.equality(result, { "aaa", "bbb", "ccc" })
 end
 
-T["get_older_commits() returns last commit only"] = function()
+T["get_newer_commits() returns empty for missing start line"] = function()
   local picker = require("diffselect.picker")
   local commits = { "aaa", "bbb", "ccc" }
 
-  local result = picker.get_older_commits(commits, "ccc")
-  MiniTest.expect.equality(result, { "ccc" })
-end
-
-T["get_older_commits() returns empty for missing start line"] = function()
-  local picker = require("diffselect.picker")
-  local commits = { "aaa", "bbb", "ccc" }
-
-  local result = picker.get_older_commits(commits, "zzz")
+  local result = picker.get_newer_commits(commits, "zzz")
   MiniTest.expect.equality(result, {})
 end
 

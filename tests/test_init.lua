@@ -34,7 +34,7 @@ T["actions"]["show_selected() diffs two commits correctly"] = function()
     table.insert(cmds, cmd)
   end
 
-  actions.show_selected({ "newer123", "older456" })
+  actions.show_selected({ "older456", "newer123" })
   MiniTest.expect.equality(cmds[1], "DiffviewOpen older456^..newer123")
 end
 
@@ -45,7 +45,7 @@ T["actions"]["show_selected() handles non-consecutive commits correctly"] = func
     table.insert(cmds, cmd)
   end
 
-  actions.show_selected({ "newer123", "older789" })
+  actions.show_selected({ "older789", "newer123" })
   MiniTest.expect.equality(cmds[1], "DiffviewOpen older789^..newer123")
 end
 
