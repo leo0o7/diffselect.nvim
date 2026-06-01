@@ -51,13 +51,7 @@ function M.open_picker2(commits, start_line)
 
   require("fzf-lua").fzf_exec(filtered, {
     prompt = "Range end> ",
-    previewer = function(item)
-      local hash = M.parse_hash(item)
-      if not hash then
-        return ""
-      end
-      return vim.fn.systemlist("git diff --stat " .. start_hash .. ".." .. hash)
-    end,
+    preview = "git diff --stat " .. start_hash .. "..{1}",
     actions = {
       ["default"] = function(selected)
         if selected and #selected > 0 then
@@ -75,13 +69,7 @@ function M.open(commits)
 
   require("fzf-lua").fzf_exec(commits, {
     prompt = "Commits> ",
-    previewer = function(item)
-      local hash = M.parse_hash(item)
-      if not hash then
-        return ""
-      end
-      return vim.fn.systemlist("git show --stat " .. hash)
-    end,
+    preview = "git show --stat {1}",
     actions = {
       ["default"] = function(selected)
         if selected and #selected > 0 then
