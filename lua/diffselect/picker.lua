@@ -1,6 +1,9 @@
 local M = {}
 
 function M.parse_hash(line)
+  if not line then
+    return nil
+  end
   return line:match("^(%w+)")
 end
 
