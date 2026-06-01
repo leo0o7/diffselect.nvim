@@ -50,7 +50,7 @@ function M.open_picker2(commits, start_line)
   local start_hash = M.parse_hash(start_line)
 
   require("fzf-lua").fzf_exec(filtered, {
-    prompt = "Range end> ",
+    prompt = "End commit> ",
     preview = "git diff --stat " .. start_hash .. "^..{1}",
     actions = {
       ["default"] = function(selected)
@@ -68,7 +68,7 @@ function M.open(commits)
   end
 
   require("fzf-lua").fzf_exec(commits, {
-    prompt = "Commits> ",
+    prompt = "Start commit> ",
     preview = "git show --stat {1}",
     actions = {
       ["default"] = function(selected)
